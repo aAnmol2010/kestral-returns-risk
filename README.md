@@ -2,11 +2,11 @@
 
 A local return-risk scorer and employee dispatch screen. **No API keys, model API, paid service or Node build required.** A pretrained model is included. Higher scores mean greater estimated return probability; scores do not automatically hold orders.
 
-Final chronological holdout: **ROC-AUC 0.7882 · AP 0.4179 · Brier 0.0845**. Accuracy at 0.5 is **89.46%**, not 95%. The policy recommends confirmation calls above **11.18%** risk while keeping dispatch on time. [Read the evidence](evidence/report.md) and [one-page memo](memo.pdf).
+Final no-Shield model, chronological diagnostic evaluation: **ROC-AUC 0.7619 · AP 0.3769 · Brier 0.0876**. Accuracy at 0.5 is **89.18%**, not 95%. The policy recommends confirmation calls above **11.18%** risk while keeping dispatch on time. [Read the evidence](evidence/report.md) and [one-page memo](memo.pdf).
 
 ## Start on a clean machine
 
-Requirements: **Python 3.12** (3.11 is expected to work but was not verified), internet access for the initial open-source package install, approximately 500 MB free disk space. The repository and artifacts must stay private under the supplied policy. Clone/copy this private submission into a local directory, then:
+Requirements: **Python 3.12**, internet access for the initial open-source package install, approximately 500 MB free disk space. The repository and artifacts must stay private under the supplied policy. Clone/copy this private submission into a local directory, then:
 
 ```bash
 python3.12 -m venv .venv
@@ -17,7 +17,7 @@ python -m uvicorn kestrel.api:app --host 127.0.0.1 --port 8000 --no-access-log
 
 Windows PowerShell: use `py -3.12 -m venv .venv`, then `.venv\Scripts\Activate.ps1`; the remaining `python` commands are the same. If activation is restricted, run `.venv\Scripts\python.exe` directly.
 
-Open **http://127.0.0.1:8000**. Choose an example and click **Assess return risk**. The screen makes a real request to `POST /predict`. API schema: http://127.0.0.1:8000/docs. Health check: http://127.0.0.1:8000/health. After dependencies are installed, startup and scoring work offline without the original data pack or any key. Stop with Ctrl+C. Port in use: choose `--port 8001` and open that port.
+Open **http://127.0.0.1:8000**. Choose an example and click **Assess return risk**. The screen makes a real request to `POST /predict`. API schema: http://127.0.0.1:8000/docs. Health check: http://127.0.0.1:8000/health. On the first launch, allow up to two minutes for fresh scientific-library imports; subsequent starts are faster. After dependencies are installed, startup and scoring work offline without the original data pack or any key. Stop with Ctrl+C. Port in use: choose `--port 8001` and open that port.
 
 The local service has no authentication and deliberately binds only to localhost. It is a runnable evaluation/pilot, not a public deployment. Do not expose it publicly or load untrusted `.joblib` files. Default access logging is disabled; request records are not persisted. Missing model artifacts produce a readable 503 response with restoration instructions.
 
@@ -31,7 +31,7 @@ curl -s http://127.0.0.1:8000/predict \
   -d '{"order_id":"DEMO-NEW","order_placed_at":"2026-07-10 10:00","customer_id":"NEW-CUSTOMER","sku":"KH-AF-01","sales_channel":"web","payment_mode":"cod","discount_pct":10,"qty":1,"order_value_inr":4679.10,"promised_delivery_days":5,"delivery_pincode":"411001","is_gift":"N","customer_prior_orders":2,"customer_prior_returns":0}'
 ```
 
-Response fields: `order_id`, `score` (0–1 probability), `model_version`, `reasons` (grouped logistic contributions with staff-readable text), `recommendation` (action, no automatic hold, cost assumptions), `warnings`, and `limitations`. Reasons describe fitted associations, not causal explanations. Unknown customers use unknown Shield status and warn; unknown SKUs are rejected for catalogue verification. Missing/invalid required values yield HTTP 422. Outcomes, notes, source, pickup and service fields are ignored. Pincodes must be six-character strings; `"000000"` is retained as a missing-address indicator. Order dates use `YYYY-MM-DD HH:MM` IST. History counters must represent only prior orders.
+Response fields: `order_id`, `score` (0–1 probability), `model_version`, `reasons` (grouped logistic contributions with staff-readable text), `recommendation` (action, no automatic hold, cost assumptions), `warnings`, and `limitations`. Reasons describe fitted associations, not causal explanations. Unknown customers warn; Shield is excluded, so reference membership does not affect the score; unknown SKUs are rejected for catalogue verification. Missing/invalid required values yield HTTP 422. Outcomes, notes, source, pickup and service fields are ignored. Pincodes must be six-character strings; `"000000"` is retained as a missing-address indicator. Order dates use `YYYY-MM-DD HH:MM` IST. History counters must represent only prior orders.
 
 ## Submission contents
 
@@ -61,9 +61,9 @@ python -m scripts.write_report
 
 Windows: set `OPENBLAS_NUM_THREADS=1` and `OMP_NUM_THREADS=1` in your environment before running `python -m scripts.train`.
 
-Training takes a few minutes on a laptop. It deduplicates before splitting, corrects catalogue-verified 100× values, compares four candidates across two earlier temporal quarters, freezes the selection before final-quarter evaluation, records the forecast, refits on all history and writes predictions. It overwrites generated artifacts, evidence and the generated submission form; review those together after changing the model. The recording and memo describe the delivered v1 and must be updated if results change.
+Training takes a few minutes on a laptop. It deduplicates before splitting, corrects catalogue-verified 100× values, compares six candidates across two earlier temporal quarters, selects using earlier development quarters, records the forecast, refits on all history and writes predictions. It overwrites generated artifacts, evidence and the generated submission form; review those together after changing the model. The recording and memo describe the delivered v1 and must be updated if results change.
 
-The final model uses 14 explicit, pre-dispatch features: payment, channel, product family, Shield status, gift flag, discount, quantity, promised delivery days, prior order count, prior return count, smoothed prior return rate, normalized log order value, missing-address flag and warranty. Service events, pickup dates, notes and raw IDs are excluded. Product and customer joins use a minimal private reference artifact; it excludes city, address, signup date and free text. Shield is a current snapshot; historical status is unverified and a no-Shield sensitivity model is reported.
+The final model uses 13 explicitly selected dispatch fields and catalogue attributes: payment, channel, product family, gift flag, discount, quantity, promised delivery days, prior order count, prior return count, smoothed prior return rate, normalized log order value, missing-address flag and warranty. Service events, pickup dates, notes and raw IDs are excluded. Product and customer joins use a minimal private reference artifact; it excludes city, address, signup date and free text. Shield is an inconsistent current snapshot and is excluded from the shipped model. An initial Shield-enabled model was evaluated before independent review found the issue. The revised Apr–Jun evaluation therefore reuses an inspected holdout and is diagnostic, not a fresh untouched test. Prior counters also have inconsistent histories; verify warehouse feature lineage before rollout.
 
 ## Tests and browser evidence
 
@@ -80,6 +80,6 @@ python -m scripts.record_demo
 
 ## Operational boundary
 
-At policy values, expected call saving is `score × 0.35 × ₹1,150 − ₹45`. The final holdout implies ₹37,515 net for 669 calls **if** the pilot effect transfers; this is not realized savings. A hold over 24 hours causes about 12% cancellations, while margin and hold effectiveness are unknown. Next week: shadow scoring and a randomized call trial, preserving dispatch timing and Shield rights; wait for mature return outcomes before claiming benefit. Complete risks and subgroup impact are in the evidence report.
+At policy values, expected call saving is `score × 0.35 × ₹1,150 − ₹45`. The final holdout implies ₹31,875 net for 687 calls **if** the pilot effect transfers; this is not realized savings. A hold over 24 hours causes about 12% cancellations, while margin and hold effectiveness are unknown. Next week: shadow scoring and a randomized call trial, preserving dispatch timing and Shield rights; wait for mature return outcomes before claiming benefit. Complete risks and subgroup impact are in the evidence report.
 
 No remote repository or deployment is configured. Keep predictions, inference references, validation records and the raw pack within the engagement team. All six deliverables are local artifacts; publishing or sending them is a separate action.

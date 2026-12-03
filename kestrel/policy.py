@@ -10,11 +10,11 @@ def recommend(probability):
     if not math.isfinite(p) or not 0 <= p <= 1:
         raise ValueError('Probability must be finite and between zero and one')
     net = p * CALL_EFFECT * RETURN_COST - CALL_COST
-    return {'action': 'call_before_dispatch' if net > 0 else 'dispatch',
+    return {'action': 'call_before_dispatch' if p > CALL_THRESHOLD else 'dispatch',
             'automatic_hold': False,
             'call_threshold': CALL_THRESHOLD,
             'expected_return_cost_inr': round(p * RETURN_COST, 2),
             'expected_call_net_saving_inr': round(net, 2),
             'assumed_call_effect': CALL_EFFECT,
-            'instruction': 'Offer a confirmation call without delaying promised dispatch.' if net > 0 else 'Dispatch on schedule; normal service and return rights apply.',
+            'instruction': 'Offer a confirmation call without delaying promised dispatch.' if p > CALL_THRESHOLD else 'Dispatch on schedule; normal service and return rights apply.',
             'caveat': 'Planning estimate using the historical 35% pilot effect; realized savings are unproven.'}

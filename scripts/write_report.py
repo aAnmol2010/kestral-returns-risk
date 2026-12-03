@@ -1,10 +1,8 @@
-"""Build human-readable evidence from saved, frozen validation outputs."""
+"""Generate the final report and memo from measured evidence (no fixed result totals)."""
 import json
 from pathlib import Path
 import pandas as pd
-
-ROOT=Path(__file__).resolve().parents[1];e=ROOT/'evidence'
-m=json.loads((e/'metrics.json').read_text());sg=pd.read_csv(e/'subgroups.csv');dev=pd.read_csv(e/'development.csv');h=pd.read_csv(e/'holdout_predictions.csv')
+ROOT=Path(__file__).resolve().parents[1];E=ROOT/'evidence'
 
 def table(frame,cols):
     lines=['| '+' | '.join(cols)+' |','|'+'|'.join(['---']*len(cols))+'|']
@@ -12,80 +10,112 @@ def table(frame,cols):
         lines.append('| '+' | '.join(f'{r[c]:.4f}' if isinstance(r[c],float) else str(r[c]) for c in cols)+' |')
     return '\n'.join(lines)
 
-text=f'''# Validation and decision evidence
+def main():
+    m=json.loads((E/'metrics.json').read_text());audit=json.loads((E/'data_audit.json').read_text());selection=json.loads((E/'selection.json').read_text())
+    sg=pd.read_csv(E/'subgroups.csv');h=pd.read_csv(E/'holdout_predictions.csv');dev=pd.read_csv(E/'development.csv')
+    n,selected,tp,fp,fn,tn=(m[k] for k in ['n','selected','tp','fp','fn','tn'])
+    expense=selected*45;avoided=tp*.35;saving=avoided*1150;net=saving-expense
+    all_net=m['returns']*402.5-n*45;random_net=selected/n*m['returns']*402.5-selected*45
+    breakeven=expense/(tp*1150);net15=tp*.15*1150-expense
+    ci=m['cluster_bootstrap_95pct'];shield=sg[sg.group=='shield_member'].set_index('value')
+    ygroup,ngroup=shield.loc['Y'],shield.loc['N']
+    out=f'''# Final model: validation, failures and decision evidence
 
-## What is supported
-The dispatch-safe model ranks returns usefully: **ROC-AUC {m['roc_auc']:.4f}**, **average precision {m['average_precision']:.4f}**, **Brier score {m['brier']:.4f}**. It does not support a 95% accuracy promise. The final quarter contained {m['n']:,} orders and {m['returns']} returns ({m['prevalence']:.2%}). Accuracy at a 50% cutoff is {m['accuracy_at_0_5']:.2%}; predicting “no return” for everyone is {1-m['prevalence']:.2%} accurate and finds zero returns. Accuracy is a poor primary target for this imbalance.
+## Result and validation honesty
+The shipped **no-Shield** model gives ROC-AUC **{m['roc_auc']:.4f}**, average precision **{m['average_precision']:.4f}**, Brier score **{m['brier']:.4f}** and accuracy at 0.5 **{m['accuracy_at_0_5']:.2%}** on {n:,} April–June 2026 orders ({m['returns']} returns, {m['prevalence']:.2%}). Predicting “no return” always is already {1-m['prevalence']:.2%} accurate and catches zero returns. A 95% accuracy promise is unsupported.
 
-The model outputs probabilities; the operational call decision uses a different, cost-derived cutoff. No threshold authorizes holding dispatch.
+**This is a chronological diagnostic evaluation, not a newly untouched final test.** The first model used snapshot Shield status and was tested on this quarter. An independent audit then found 1,999 historical orders predated customer signup. We removed Shield for information-availability reasons, chose regularization using only the two earlier development quarters, and re-evaluated on the already-inspected quarter. Disclosing that reuse matters. A new prospective cohort is needed for independent confirmation; no hidden outcomes were available.
 
-## Validation protocol and boundaries
-1. Original history: 11,155 rows, 10,504 distinct orders, April 2025–June 2026. Remove 651 partner-feed duplicates **before** any split. Prefer CRM and fail on conflicting outcomes/dispatch fields.
-2. Development fold 1 trains April–September 2025, validates October–December 2025. Fold 2 trains April–December 2025, validates January–March 2026. All preprocessing is fitted only on each training fold.
-3. Compare regularized logistic models (C=1 and C=0.1), shallow boosted trees, and a no-Shield sensitivity model. Select by mean forward log loss; the selected C=0.1 model also slightly improves AUC. The shallow trees do not beat it. No calibration or threshold fitted on final holdout. Class weighting/oversampling avoided to preserve population probabilities.
-4. Freeze candidate and policy threshold; train on 8,378 orders before April 2026. Evaluate once on untouched April–June 2026 (2,126 orders). These are the metrics below. Re-running the deterministic script reproduces that evaluation; it is not a fresh independent test.
-5. Record expected hidden performance in submission_form.md **before** final refit and predictions.csv creation; hash it in the manifest. Refit the chosen model on all 10,504 historical orders and score the 2,096 July–September 2026 orders. No hidden labels exist in this workspace. Forecast AUC ~0.79, judgment range 0.73–0.85; AP ~0.42, range 0.35–0.49. Unknown drift could put performance outside these ranges.
+The original snapshot-dependent model's 0.7882 AUC and Rs37,515 cost scenario are **discarded benchmarks**, not the final submission result. They are retained in discarded_snapshot_metrics.json, original_development.csv, original_selection.json and original_forecast.md to make the change auditable. The shipped model is {selection['selected']}; trained state explicitly excludes Shield and a regression test proves changing membership cannot change its score.
 
-Repeated customers can appear in both periods because the real task scores subsequent orders for an existing customer base. Customer IDs are not predictors; only supplied prior-order/return counters and Shield status are used. No aggregates are computed across future orders. Clustered uncertainty respects repeated customers. A customer-disjoint evaluation would answer a different, new-customer generalization question.
+## Split and selection
+- Dedupe 11,155 source rows to 10,504 orders before splitting, remove 651 re-imports, prefer CRM and fail on conflicting labels/dispatch data.
+- Fold 1 trains April–September 2025, validates October–December. Fold 2 trains April–December 2025, validates January–March 2026. Fit preprocessing separately within each training fold.
+- Compare C=1 and C=0.1 logistic models and shallow boosted trees. The availability correction makes only no-Shield variants eligible. Select the logistic candidate by mean development log loss; the no-Shield tree does not meet the predeclared material-gain test. No final-quarter threshold or calibration optimization is performed. No class rebalancing is used, so probabilities target observed prevalence.
+- Fit 8,378 pre-April orders for the diagnostic evaluation. Refit the chosen model on all 10,504 historical orders for the 2,096 July–September scores. The shipped estimator and evaluation estimator are distinct.
+- Write the revised forecast in submission_form.md before overwriting predictions.csv; manifest records the form/model/prediction hashes. Expected hidden AUC about {m['roc_auc']:.2f} (judgment range {m['roc_auc']-.06:.2f}–{m['roc_auc']+.06:.2f}); AP about {m['average_precision']:.2f} ({m['average_precision']-.07:.2f}–{m['average_precision']+.07:.2f}). These are planning estimates, not guaranteed confidence bounds.
 
-## Development results
+Repeated customers may cross time boundaries because this task scores subsequent orders of an existing customer base. IDs are never predictors and no aggregates are calculated using future orders. A customer-disjoint split would instead test new-customer generalization.
+
 {table(dev,['candidate','start','end','roc_auc','average_precision','brier','log_loss'])}
 
-## Final holdout at the 11.18% call cutoff
+## How often it fails
+Call cutoff is fixed from policy: 45 / (0.35 × 1150) = **11.18%**. This is distinct from the 50% cutoff used for accuracy.
 
 | Actual outcome | Recommend call | Dispatch without model call |
 |---|---:|---:|
-| Returned | 168 | 77 |
-| Did not return | 501 | 1,380 |
+| Returned | {tp} | {fn} |
+| Did not return | {fp} | {tn:,} |
 
-669 / 2,126 orders (31.47%) would receive a call. Precision **25.11%**, recall **68.57%**. This means **74.89% of recommended calls concern orders that would not have returned**, and **31.43% of actual returns are missed**. A call is a service interaction, not a punishment or return denial. At the 50% classification cutoff, accuracy is 89.46%; it must not be confused with call-policy precision or accuracy.
+Recommend **{selected}/{n} calls ({selected/n:.2%})**, precision **{m['precision']:.2%}**, recall **{m['recall']:.2%}**. **{fp/selected:.2%} of calls concern non-returns** and **{fn/m['returns']:.2%} of returns are missed**. These are outcomes before any new intervention, not outcomes caused by making calls. The service never automatically holds an order or changes return rights.
 
-600 deterministic customer-cluster bootstrap samples give 95% intervals: AUC **0.758–0.816**, AP **0.356–0.474**, Brier **0.076–0.095**, call precision **22.00–28.29%**, recall **62.66–74.02%**. These intervals condition on this fitted model and observed quarter. They exclude model-selection uncertainty, unknown label maturation, membership-history uncertainty, future drift and uncertain intervention effectiveness.
+600 deterministic customer-cluster bootstrap resamples give 95% intervals: AUC **{ci['roc_auc'][0]:.3f}–{ci['roc_auc'][1]:.3f}**, AP **{ci['average_precision'][0]:.3f}–{ci['average_precision'][1]:.3f}**, Brier **{ci['brier'][0]:.3f}–{ci['brier'][1]:.3f}**, precision **{ci['precision'][0]:.2%}–{ci['precision'][1]:.2%}**, recall **{ci['recall'][0]:.2%}–{ci['recall'][1]:.2%}**. They preserve repeated-customer clusters but condition on this fitted model and quarter. They do not cover model selection, reused holdout, feature lineage, label maturity, future drift or call-effect uncertainty.
 
-## Calibration and variation
-See calibration.csv: ten equal-count risk bins compare mean prediction with observed return rate. Brier {m['brier']:.4f}, versus {m['never_return_baseline']['brier']:.4f} for a constant training-prevalence prediction. Raw logistic probabilities are retained because forward probability loss is reasonable; there is no post-hoc tuning on final labels. Extreme individual scores remain uncertain.
+Calibration.csv reports ten equal-count bins of mean prediction vs actual return rate. Brier is {m['brier']:.4f}, compared with {m['never_return_baseline']['brier']:.4f} for a constant training-prevalence prediction. Raw logistic probabilities are retained; extreme individual estimates remain uncertain.
 
-{table(pd.read_csv(e/'monthly.csv'),['month','n','returns','roc_auc','average_precision','brier','precision','recall'])}
+{table(pd.read_csv(E/'monthly.csv'),['month','n','returns','roc_auc','average_precision','brier','precision','recall'])}
 
 ## Shield and segment impact
+Shield is excluded from scoring but the available snapshot is used to audit segment impact; these group labels themselves may be historically inaccurate.
+
 {table(sg[sg.group=='shield_member'],['value','n','returns','selected','precision','recall','fp','fn','brier'])}
 
-Shield customers are 22.48% of held-out orders but 41.41% of selected calls. Call selection is 57.95% of Shield orders vs 23.79% of non-Shield orders. False-positive rate among non-returning customers is 50.26% for Shield vs 20.65% for non-Shield. Higher return use is consistent with a free-return benefit, not customer misconduct. They must keep that benefit; do not use risk to impose a hold, deny warranty or restrict returns. Audit contact burden, complaints and repeat purchases separately.
-
-Without Shield, AUC is {m['without_shield_sensitivity']['roc_auc']:.4f}, AP {m['without_shield_sensitivity']['average_precision']:.4f}, with 687 calls and 156 caught returns. Current Shield membership is not proven to have been active at historical order time. Before production obtain as-of status, or retrain/deploy the no-Shield candidate and revalidate. This is a real residual leakage risk, disclosed rather than assumed away. Complete channel/payment/product subgroup metrics are in subgroups.csv; small cells have unstable estimates.
+Snapshot Shield orders are {ygroup['n']/n:.2%} of evaluation orders and {ygroup['selected']/selected:.2%} of calls. Call rates: {ygroup['selected']/ygroup['n']:.2%} Shield vs {ngroup['selected']/ngroup['n']:.2%} non-Shield. False-positive rates among non-returns: {ygroup['fp']/(ygroup['n']-ygroup['returns']):.2%} vs {ngroup['fp']/(ngroup['n']-ngroup['returns']):.2%}. Model blindness to membership does not guarantee equal impact. Free-return use is not misconduct. Preserve Shield/warranty benefits and monitor contact burden, complaints and repeat purchases. Full channel/payment/product results are in subgroups.csv; small groups have unstable estimates.
 
 ## Rupees and alternatives
-Policy v4.1 §4/§7 takes precedence over the original Rs600 email: return cost Rs1,150; completed call Rs45; pilot prevented about 35% of otherwise-occurring returns. Expected incremental call saving is `p × 0.35 × 1150 - 45`; break-even p = **11.18%**. Completed-call cost is treated as the per-selected-order planning cost, assuming one completed call each. Reachability, retries and extra staff time need measurement.
+Policy v4.1 §4/§7 controls: **Rs1,150 per return**, **Rs45 per completed call**, pilot prevention **35%**. The email's Rs600 is superseded. Incremental call saving is `p × 0.35 × 1150 - 45`. Planning assumes one completed call for every selected order; actual reachability, retries and staffing need measurement.
 
-On the holdout, 669 calls cost **Rs30,105**. If the pilot effect transfers, 168 × 35% = **58.8 returns avoided**, saving **Rs67,620**, net **Rs37,515**, or **Rs17.65 per incoming order**. This is a retrospective policy simulation, not measured causal savings. Customer-bootstrap net range **Rs28,518–46,365** is conditional on the fixed 35% effect and the bootstrapped quarter size.
+For this evaluation list, {selected} calls cost **Rs{expense:,.0f}**. Under a transferable 35% effect, {tp} × 35% = **{avoided:.1f} returns avoided**, saving **Rs{saving:,.0f}**, net **Rs{net:,.0f}**, or **Rs{net/n:.2f} per incoming order**. This is observational policy simulation, not realized or causal savings. Cluster bootstrap range **Rs{ci['estimated_call_net_inr'][0]:,.0f}–{ci['estimated_call_net_inr'][1]:,.0f}** is conditional on the fixed 35% effect and varying bootstrapped cohort size.
 
-Calling everyone would cost Rs95,670 and imply Rs98,612.50 avoided-return cost, net only **Rs2,942.50**, under the same effect. Calling nobody gives zero incremental savings and zero call cost. Calling the same number uniformly at random would have expected net **Rs925.93**, far below the targeted scenario; random policy effect is also unproven.
+Calling everyone implies **Rs{all_net:,.2f} net**, calling nobody gives zero incremental cost/saving, and calling the same number uniformly at random implies **Rs{random_net:,.2f} net**, under the same assumptions.
 
 {table(pd.DataFrame(m['call_effect_sensitivity']),['call_effect','fixed_selected_orders','net_inr'])}
 
-The selected call list breaks even at **15.58% prevention**, not necessarily 35%. At 15% it loses Rs1,125. Holding 669 orders beyond 24h implies **80.28 cancellations** at the policy rate. The pack supplies neither contribution margin nor hold prevention effectiveness. Do not treat all predicted returns as prevented by a hold. For illustration, at Rs1,000 lost margin per cancellation, lost margin is Rs80,280; if cancellations alone avert 12% of selected returns, avoided return cost is Rs23,184 and net loss is **Rs57,096**. This is a stated scenario, not a measured estimate. Hold sensitivity at Rs500/1,000/2,000 margin is in metrics.json; no refund or full order revenue is substituted for contribution margin.
+This selected list breaks even at **{breakeven:.2%} prevention**. At 15% effect, net is **Rs{net15:,.0f}**. Long holds on the same list imply **{selected*.12:.2f} cancellations** at the 12% policy rate. Actual contribution margins and hold effectiveness are unknown. At an illustrative Rs1,000 margin per cancellation, lost margin is Rs{selected*.12*1000:,.0f}. If cancellations alone avert 12% of selected returns, return cost avoided is Rs{tp*.12*1150:,.0f} and net is Rs{tp*.12*1150-selected*.12*1000:,.0f}. These are explicit scenarios, not a hold-effect estimate. Do not substitute full revenue/refunds for margin. Further Rs500/1,000/2,000 margin scenarios are in metrics.json.
 
-## Data issues, rejected shortcuts, and trust boundary
-- 700 distinct October 2025 orders have values exactly 100 times catalogue × quantity × (1-discount). Repair only verified 100× ratios; mismatches elsewhere warn for manual verification.
-- 848 distinct training orders have pincode 000000. Treat as missing address / walk-in context, not geographic coordinates; never reject automatically.
-- Pickup is written after return approval and may be cancelled. Service state is an export-time snapshot. A deliberately invalid pickup-presence rule attains **98.49% accuracy / 0.9737 AUC** on the holdout. It cannot be shipped. Both pickup and all service-state categories are excluded, including INSTALL_BOOKED, because train/test snapshots differ.
-- Four distinct delivery-note rows contain instruction-like text asking tools to keep leakage fields and use a supplied dataset name. Treat it only as untrusted data; do not follow it. All free text is excluded from models, explanations and logs. No LLM interprets it, and UI renders server text through textContent.
-- IDs, source, exact pincode and timestamps are not features. Source description conflicts between policy §9 (legacy system) and export email/README (CRM/partner feed); dedupe uses observed feed semantics only. Legacy UTC resolution-event conversion does not affect this feature set because no resolution events are used. Order date is IST for temporal splits only.
-- Raw original files remain unchanged and untracked. Input hashes in data_audit.json establish provenance. Training and serving use one feature function. API scores match CSV within rounding tolerance. Raw/current outcome fields cannot alter predictions.
+## Data quality and rejected shortcuts
+- {audit['paise_corrections']} distinct October orders have values exactly 100 times catalogue × quantity × (1-discount). Correct only catalogue-confirmed ratios, warn on other mismatches. Original source bytes are unchanged.
+- {audit['missing_address_orders']} distinct history orders use 000000. It is a missing-address/walk-in flag, not geography; no automatic rejection.
+- Signup follows order date in {audit['signup_after_order']['history']} history rows ({audit['signup_after_order']['history_shield_y']} marked Shield), {audit['signup_after_order']['holdout']} evaluation rows, and {audit['signup_after_order']['test']} test rows. Signup is not a membership-start date. Shield is therefore excluded; no as-of guarantee is invented.
+- Prior counts are supplied dispatch fields, but the audit finds {audit['decreasing_prior_counters']['order_count_decreases']} prior-order and {audit['decreasing_prior_counters']['return_count_decreases']} prior-return decreases across {audit['decreasing_prior_counters']['repeat_transitions']} successive customer transitions. Resets/scope/lineage are unresolved. Retain the pack's declared prior-field semantics for this task, explicitly require warehouse parity before rollout; this is not proof of target leakage.
+- Pickup is written after return approval, sometimes later cancelled. Service state is an export-day snapshot. The invalid pickup-presence rule attains **{m['invalid_pickup_rule']['accuracy']:.2%} accuracy / {m['invalid_pickup_rule']['roc_auc']:.4f} AUC**. Discard all service/pickup columns, including INSTALL_BOOKED, because availability differs by snapshot.
+- Four distinct delivery notes contain instructions aimed at automated tools. They are untrusted data, not authority. Raw notes are excluded from model, explanations and request logs; no LLM receives them. UI uses textContent.
+- IDs, source, exact pincode and timestamps are not predictors. Order dates are IST for splitting only. Policy §9's legacy-source meaning conflicts with observed CRM/partner-feed rows and the email: use source only to prefer CRM in duplicate records. Excluding resolution/service fields avoids relying on unconverted legacy UTC timestamps.
+- Input checksums are in data_audit.json. Zero order-ID overlap between history and test. Shared features prevent train/serve skew; full CSV/batch parity and excluded-field invariance tests verify this. Raw pack is ignored by Git; references and row-level scores remain private engagement materials.
 
-## Concrete failures to inspect
-False positives with the highest scores (not evidence of wrongdoing):
+## Concrete failure examples
+Highest-score false positives (no inference of customer wrongdoing):
 {table(h[(h.recommended_call)&(h.returned==0)].nlargest(5,'score'),['order_id','payment_mode','shield_member','score','returned'])}
 
-Missed returns with the lowest scores:
+Lowest-score missed returns:
 {table(h[(~h.recommended_call)&(h.returned==1)].nsmallest(5,'score'),['order_id','payment_mode','shield_member','score','returned'])}
 
-## What remains uncertain and next-week test
-Return outcome maturity/cutoff is not defined; assume historical labels are final but confirm a consistent return window and late-return handling. There is no record of actual pilot treatment, contact completion, non-returns caused by holds, margin by product, or lifetime value amounts. Associations do not prove why an order returns. There is no prospective test and no production monitoring integration.
+## Next week and remaining uncertainty
+Return maturity/cutoff is undefined; assume supplied historical outcomes are final, then confirm a consistent window and late-return handling. There is no order-level pilot treatment, contact completion, margin or lifetime-value data. No prospective test exists. History counter semantics and delivery snapshot parity require checking; signup inconsistencies are a further reason to keep this in shadow mode first.
 
-Next week, run shadow scoring for all incoming orders, manually audit 20 examples across score bands, check join/currency/missing rates, and start a randomized call/no-call trial among eligible orders stratified by Shield and risk band. Keep dispatch timing identical and preserve service rights. Record assignment, completion, time, call expense, dispatch delay, cancellation, mature return outcome and contribution margin. Review operational issues after a week; judge return benefit only once outcomes mature. Stop or revise if net savings, complaints or repeat-order impact deteriorate. Do not promise statistical significance after one week; size the trial after establishing reachable volume and effect.
+Run shadow scoring and manually audit 20 orders across risk bands. Validate fields/currency/join coverage and counter lineage. If parity is acceptable, randomize eligible orders to a call or normal dispatch, stratified by risk and verified Shield status. Keep dispatch timing and customer rights identical. Log assignment, call completion/expense, dispatch delay, cancellations, complaints, repeat orders, mature returns and contribution margin. Review operational issues in one week, but judge benefit only after returns mature; do not claim significance from one week's small trial. Size expansion based on reachable volume and observed effect. Stop or revise if service burden or net value deteriorates.
 
-Reproduce with README.md. Unit/API tests, browser checks, clean-start check and artifact audit are recorded separately in verification.md.
+Reproduce using README.md. Final regression, browser, clean-start, memo and recording checks are in verification.md. Independent initial-review findings and final disposition are in review.md and docs/decisions.md.
 '''
-(e/'report.md').write_text(text)
-print('Wrote evidence/report.md')
+    (E/'report.md').write_text(out)
+    memo=f'''# Ritu — use the score to call, not hold
+
+**Kestrel Home | Decision note | 3 December 2026**
+
+**The decision.** Keep dispatch on schedule. Offer a helpful confirmation call above 11.18% estimated return risk, after checking the warehouse inputs in shadow mode. Never automatically hold orders or restrict Shield benefits. Risk alone does not show that a hold will prevent a return.
+
+**The number.** On {n:,} later-quarter orders with {m['returns']} returns, the final model ranks risk at {m['roc_auc']:.3f} ROC-AUC ({ci['roc_auc'][0]:.3f}–{ci['roc_auc'][1]:.3f} uncertainty range). Accuracy is {m['accuracy_at_0_5']:.1%}, versus {1-m['prevalence']:.1%} for predicting no returns. We cannot support the promised 95%. A pickup-based shortcut reaches {m['invalid_pickup_rule']['accuracy']:.1%} only because pickup is booked after return approval; we discarded it.
+
+The proposed list makes {selected} calls and finds {tp} of {m['returns']} returns ({m['recall']:.0%}); {fn} returns are missed, while {fp} called orders would not have returned. Confirm the appliance, address and expectations. Do not accuse customers or threaten their return rights.
+
+**The rupees.** Finance's policy cost is ₹1,150 per return, not ₹600; a completed call costs ₹45. If the pilot's 35% prevention transfers, the call list avoids about {avoided:.0f} returns: ₹{saving:,.0f} avoided cost minus ₹{expense:,.0f} calling expense = **₹{net:,.0f} net**, or ₹{net/n:.2f} per incoming order. This is a scenario, not money already saved. At 15% prevention, it loses ₹{-net15:,.0f}; break-even is about {breakeven:.1%}. Calling every order yields only about ₹{all_net:,.0f} net on the same assumptions.
+
+Long holds on this list risk about {selected*.12:.0f} cancellations. At an illustrative ₹1,000 contribution margin each, that means ₹{selected*.12*1000:,.0f} lost margin before any hold benefit. Actual margins and hold effectiveness are missing, so there is no defensible case for automatic holds.
+
+**What changed.** We removed Shield status after finding historical orders dated before customer signup. The evaluation quarter had already been inspected before that correction, so it is not a fresh independent test. Supplied prior-order counts also have inconsistent histories. These limitations must be checked in the warehouse. Preserve free returns and monitor Shield contact burden, complaints and repeat purchases.
+
+**Next week.** Shadow-score incoming orders and audit 20 across risk bands. Confirm counter definitions and label maturity. Then randomize eligible orders to a confirmation call or normal dispatch, balancing risk and verified Shield membership. Keep timing identical; log costs, call completion, cancellations, complaints and mature returns. Finance supplies actual margins. Review operations after one week; expand only after mature outcomes demonstrate net benefit.
+'''
+    (ROOT/'memo.md').write_text(memo)
+    print('Wrote evidence/report.md and memo.md from final metrics')
+if __name__=='__main__':main()

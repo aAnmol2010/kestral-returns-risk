@@ -1,0 +1,33 @@
+{
+  "selected": "logistic_strong",
+  "criterion": "Mean forward log loss among logistic variants. Tree requires >0.01 AUC and >0.005 log-loss gain to justify complexity.",
+  "development_mean": {
+    "boosted": {
+      "roc_auc": 0.7679248816575488,
+      "average_precision": 0.3452007753283927,
+      "brier": 0.08661900008518819,
+      "log_loss": 0.2989665544909821
+    },
+    "logistic": {
+      "roc_auc": 0.7716849743862417,
+      "average_precision": 0.3685344286122576,
+      "brier": 0.08567385203050085,
+      "log_loss": 0.2965068764976014
+    },
+    "logistic_no_shield": {
+      "roc_auc": 0.7534192371549384,
+      "average_precision": 0.33827114124865754,
+      "brier": 0.08797345018372135,
+      "log_loss": 0.3046178112871303
+    },
+    "logistic_strong": {
+      "roc_auc": 0.7721080843475723,
+      "average_precision": 0.3684944322529873,
+      "brier": 0.08565200620776235,
+      "log_loss": 0.2962396445926955
+    }
+  },
+  "locked_before_holdout": true,
+  "call_threshold": 0.11180124223602485,
+  "threshold_source": "Policy cost ratio; no holdout tuning"
+}

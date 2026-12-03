@@ -71,3 +71,34 @@ def test_reasons_show_currency_instead_of_logarithm(client):
     reason=next(r for r in body['reasons'] if r['feature']=='log_order_value')
     assert '₹1,619.19' in reason['text']
     assert len(reason['text'])<120
+
+@pytest.mark.parametrize('bad_token',['1e999','NaN','Infinity'])
+def test_nonfinite_json_numbers_fail_with_safe_422(client,record,bad_token):
+    record['order_value_inr']='REPLACE_NUMERIC'
+    raw=json.dumps(record).replace('"REPLACE_NUMERIC"',bad_token)
+    response=client.post('/predict',content=raw,headers={'Content-Type':'application/json'})
+    assert response.status_code==422
+    assert response.json()['detail']
+
+@pytest.mark.parametrize('patch',[{'qty':True},{'order_value_inr':True},{'customer_prior_returns':False}])
+def test_boolean_is_not_a_numeric_order_field(client,record,patch):
+    response=client.post('/predict',json={**record,**patch})
+    assert response.status_code==422
+
+def test_reference_shield_snapshot_cannot_change_shipped_score(record):
+    predictor=Predictor()
+    before=predictor.predict(record)['score']
+    predictor.customers.loc[predictor.customers.customer_id==record['customer_id'],'shield_member']='Y'
+    yes=predictor.predict(record)['score']
+    predictor.customers.loc[predictor.customers.customer_id==record['customer_id'],'shield_member']='N'
+    no=predictor.predict(record)['score']
+    assert yes==no==before
+
+def test_missing_artifact_keeps_screen_alive_and_returns_actionable_503(monkeypatch,tmp_path):
+    from kestrel import api
+    monkeypatch.setattr(api,'Predictor',lambda:Predictor(tmp_path))
+    with TestClient(api.app) as c:
+        assert c.get('/').status_code==200
+        r=c.get('/health')
+        assert r.status_code==503
+        assert 'Restore artifacts/' in r.json()['detail']

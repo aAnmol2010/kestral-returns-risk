@@ -39,7 +39,7 @@ def prepare_features(records, customers, products):
         raise ValueError('Unknown SKU; verify catalogue before scoring')
     warnings = [[] for _ in range(len(d))]
     for i in d.index[d.shield_member.isna()]:
-        warnings[i].append('Unknown customer: Shield status unavailable; score has additional uncertainty.')
+        warnings[i].append('Unknown customer in reference; Shield is excluded from scoring, so this does not change the estimate.')
     d['shield_member'] = d.shield_member.fillna('unknown')
     expected = d.list_price_inr * d.qty * (1 - d.discount_pct / 100)
     ratio = d.order_value_inr / expected.replace(0, np.nan)

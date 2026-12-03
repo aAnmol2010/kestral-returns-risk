@@ -84,5 +84,5 @@ class Predictor:
                   'reasons':reasons, 'recommendation':recommend(score), 'warnings':warnings[0],
                   'explanation_note':'Grouped logistic-model contributions, relative to its encoded baseline; associations are not causes.',
                   'limitations':['Returns remain uncertain; this score is not a guarantee.',
-                                 'Shield reference is a snapshot; historical membership dates are unavailable.']}
+                                 'Shield is excluded: historical membership dates are unavailable. Supplied prior counters have inconsistent histories; verify warehouse lineage before rollout.']}
         return result

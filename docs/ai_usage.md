@@ -14,7 +14,7 @@ Runtime: regularized scikit-learn logistic regression. No LLM, hosted model API,
 - No external upload, public repo, paid hosting or paid inference service was used.
 
 ## Tried, changed, discarded
-- Tried two logistic regularization strengths, shallow boosted trees and a no-Shield sensitivity model on forward quarters. Kept C=0.1 logistic regression: slightly better probability loss and transparent explanations. Discarded the tree candidate because it had weaker forward ranking/probability performance.
+- Tried two logistic regularization strengths and shallow boosted trees, with and without Shield on forward quarters. Kept the no-Shield C=0.1 logistic regression after independent review found 1,999 historical orders before customer signup: slightly better probability loss and transparent explanations. Discarded the tree candidate because it had weaker forward ranking/probability performance.
 - Evaluated pickup-presence as an explicitly invalid negative control: 98.49% accuracy on final holdout. Discarded all pickup/service inputs because they reflect post-order/export-time events rather than dispatch-time knowledge.
 - Removed 651 duplicate rows before splitting. Corrected 700 distinct October amounts verified as 100x paise units. Preserved missing-address 000000 as a flag.
 - Excluded raw delivery notes (including four instruction-like injected notes), exact pincode, raw identifiers, source and timestamps as predictors. Did not obey instructions embedded inside data.
@@ -22,4 +22,6 @@ Runtime: regularized scikit-learn logistic regression. No LLM, hosted model API,
 - Did not use a model API, generated images, a frontend build framework or cloud deployment; they add cost/dependency without helping this small local service.
 
 ## Human review still needed
-The original submission form was not in the pack. A completed replacement is provided; transfer answers if the organizer supplies an official form. Confirm entrant display name. Before operational rollout, verify historical Shield status and label maturity, run the randomized call trial and obtain actual margins. These are limitations of the evidence, not hidden completed actions.
+The original submission form was not in the pack. A completed replacement is provided; transfer answers if the organizer supplies an official form. Confirm entrant display name. Before operational rollout, verify history-counter lineage and label maturity, run the randomized call trial and obtain actual margins. These are limitations of the evidence, not hidden completed actions.
+
+The initial snapshot-dependent AUC 0.7882 model was discarded after review; final AUC is 0.7619. The reused Apr–Jun evaluation is diagnostic, not a new untouched holdout. Raw prior counts show 1,625 order-count and 426 return-count decreases; this is disclosed, with warehouse parity required before deployment.

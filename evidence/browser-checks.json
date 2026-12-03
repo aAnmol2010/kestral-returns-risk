@@ -1,0 +1,13 @@
+{
+  "checks": [
+    "Desktop live API score and human-readable currency reasons",
+    "Routine order dispatches; changing example clears stale results",
+    "Invalid JSON produces visible actionable error",
+    "Unknown SKU rejected without a stale displayed score",
+    "390px mobile layout, no horizontal overflow, working prediction",
+    "Delayed previous-order response discarded after example change",
+    "Pasted JSON synchronizes form; subsequent JSON edit clears score"
+  ],
+  "javascript_errors": [],
+  "status": "passed"
+}

@@ -22,3 +22,6 @@ Build the six requested deliverables from the supplied private pack. User explic
 
 ## Assumptions and limitations
 Customer Shield reference is current; no history timestamps exist, so report snapshot/as-of risk and sensitivity without it. Labels assumed mature, but maturity date absent; disclose and recommend outcome-window check. Call pilot effect is a planning scenario, not proven causal benefit of this model. No invented realized savings or margin. Official submission form/link absent, so replacement covers every requested field without claiming external submission.
+
+## Final audit revision
+Independent review found 1,999 historical orders before recorded customer signup and decreasing history counters. Shield is excluded from the final fitted transformer; references remain only for segment audit. The April-June evaluation had already been inspected before this correction and is explicitly diagnostic. Candidate regularization is reselected solely on earlier folds. Prior counters retain supplied dispatch-time semantics, with measured inconsistency and warehouse lineage checks disclosed. UI must invalidate pending responses when inputs change and synchronize a valid pasted record to the structured form. Malformed/non-finite/boolean numeric inputs must produce safe 422 responses. Python 3.12 is the supported interpreter.

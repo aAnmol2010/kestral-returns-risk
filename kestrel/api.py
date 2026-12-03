@@ -4,7 +4,8 @@ from datetime import datetime
 import json
 from typing import Literal
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from .model import Predictor, ROOT
 
@@ -20,6 +21,13 @@ async def lifespan(app):
 
 app=FastAPI(title='Kestrel Returns Risk',version='1.0.0',lifespan=lifespan)
 
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request, exc):
+    # Do not echo raw input: non-finite floats are not JSON serializable, and
+    # export records may contain private customer text.
+    detail = [{"loc": list(e["loc"]), "msg": e["msg"], "type": e["type"]} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": detail})
+
 class Order(BaseModel):
     model_config=ConfigDict(extra='ignore',allow_inf_nan=False,str_strip_whitespace=True)
     order_id: str=Field(min_length=1,max_length=80)
@@ -28,14 +36,14 @@ class Order(BaseModel):
     sku: str=Field(min_length=1,max_length=50)
     sales_channel: Literal['app','web','marketplace','partner_outlet']
     payment_mode: Literal['prepaid_upi','prepaid_card','cod','emi']
-    discount_pct: float=Field(ge=0,le=100)
-    qty: int=Field(ge=1,le=100)
-    order_value_inr: float=Field(ge=0,le=1e10)
-    promised_delivery_days: int=Field(ge=0,le=365)
+    discount_pct: float=Field(strict=True,ge=0,le=100)
+    qty: int=Field(strict=True,ge=1,le=100)
+    order_value_inr: float=Field(strict=True,ge=0,le=1e10)
+    promised_delivery_days: int=Field(strict=True,ge=0,le=365)
     delivery_pincode: str=Field(pattern=r'^\d{6}$')
     is_gift: Literal['Y','N']
-    customer_prior_orders: int=Field(ge=0,le=1000000)
-    customer_prior_returns: int=Field(ge=0,le=1000000)
+    customer_prior_orders: int=Field(strict=True,ge=0,le=1000000)
+    customer_prior_returns: int=Field(strict=True,ge=0,le=1000000)
 
     @field_validator('order_placed_at')
     @classmethod

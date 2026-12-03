@@ -2,20 +2,20 @@
   "n": 2126,
   "returns": 245,
   "prevalence": 0.11523988711194733,
-  "roc_auc": 0.7881890874372077,
-  "average_precision": 0.41794134912251923,
-  "brier": 0.0845304588796787,
-  "log_loss": 0.2919746146350499,
-  "accuracy_at_0_5": 0.8946378174976481,
+  "roc_auc": 0.7618787227809785,
+  "average_precision": 0.3769220805713226,
+  "brier": 0.08763037026066064,
+  "log_loss": 0.30316260878670814,
+  "accuracy_at_0_5": 0.8918156161806209,
   "threshold": 0.11180124223602485,
-  "selected": 669,
-  "precision": 0.25112107623318386,
-  "recall": 0.6857142857142857,
-  "tn": 1380,
-  "fp": 501,
-  "fn": 77,
-  "tp": 168,
-  "estimated_call_net_inr": 37515.0,
+  "selected": 687,
+  "precision": 0.22707423580786026,
+  "recall": 0.636734693877551,
+  "tn": 1350,
+  "fp": 531,
+  "fn": 89,
+  "tp": 156,
+  "estimated_call_net_inr": 31874.999999999993,
   "training_n": 8378,
   "holdout_period": "2026-04-01 through 2026-06-30",
   "never_return_baseline": {
@@ -63,75 +63,75 @@
   },
   "cluster_bootstrap_95pct": {
     "roc_auc": [
-      0.7584443694317056,
-      0.8164331337751941
+      0.7309393289431694,
+      0.7897905059676883
     ],
     "average_precision": [
-      0.3562706047571202,
-      0.473953696687598
+      0.31687918363822193,
+      0.42916293170506215
     ],
     "brier": [
-      0.07606265913231304,
-      0.09465250840644984
+      0.07903869456069393,
+      0.09813358427120776
     ],
     "estimated_call_net_inr": [
-      28517.999999999993,
-      46365.0625
+      23104.375,
+      40598.4375
     ],
     "precision": [
-      0.22001739516636443,
-      0.2828774740741821
+      0.19653733297609377,
+      0.25565139005552023
     ],
     "recall": [
-      0.6265547667849822,
-      0.7401863618399052
+      0.5762466461619005,
+      0.6916826923076923
     ]
   },
   "call_effect_sensitivity": [
     {
       "call_effect": 0,
-      "fixed_selected_orders": 669,
-      "net_inr": -30105.0
+      "fixed_selected_orders": 687,
+      "net_inr": -30915.0
     },
     {
       "call_effect": 0.15,
-      "fixed_selected_orders": 669,
-      "net_inr": -1125.0
+      "fixed_selected_orders": 687,
+      "net_inr": -4005.0
     },
     {
       "call_effect": 0.25,
-      "fixed_selected_orders": 669,
-      "net_inr": 18195.0
+      "fixed_selected_orders": 687,
+      "net_inr": 13935.0
     },
     {
       "call_effect": 0.35,
-      "fixed_selected_orders": 669,
-      "net_inr": 37515.0
+      "fixed_selected_orders": 687,
+      "net_inr": 31874.999999999993
     },
     {
       "call_effect": 0.5,
-      "fixed_selected_orders": 669,
-      "net_inr": 66495.0
+      "fixed_selected_orders": 687,
+      "net_inr": 58785.0
     }
   ],
   "hold_scenarios": [
     {
       "margin_inr": 500,
-      "cancellations_expected": 80.28,
-      "lost_margin_inr": 40140.0,
-      "net_if_holds_only_cancel_12pct_and_do_nothing_else_inr": -16956.0
+      "cancellations_expected": 82.44,
+      "lost_margin_inr": 41220.0,
+      "net_if_holds_only_cancel_12pct_and_do_nothing_else_inr": -19692.0
     },
     {
       "margin_inr": 1000,
-      "cancellations_expected": 80.28,
-      "lost_margin_inr": 80280.0,
-      "net_if_holds_only_cancel_12pct_and_do_nothing_else_inr": -57096.0
+      "cancellations_expected": 82.44,
+      "lost_margin_inr": 82440.0,
+      "net_if_holds_only_cancel_12pct_and_do_nothing_else_inr": -60912.0
     },
     {
       "margin_inr": 2000,
-      "cancellations_expected": 80.28,
-      "lost_margin_inr": 160560.0,
-      "net_if_holds_only_cancel_12pct_and_do_nothing_else_inr": -137376.0
+      "cancellations_expected": 82.44,
+      "lost_margin_inr": 164880.0,
+      "net_if_holds_only_cancel_12pct_and_do_nothing_else_inr": -143352.0
     }
   ]
 }

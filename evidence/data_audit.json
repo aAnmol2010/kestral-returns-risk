@@ -33,5 +33,16 @@
     "customers": "a899cf159b3d5692995f2fdc95d52a75e54fb5d2f7c6b2389ea46713fcb39f90",
     "products": "54061906507f971e8676972e23897c4913198e6d6f6fe17e13602abfd2b4c21f",
     "sample_submission": "f9cd09cda467e639c43b354be14a5556e93b2b8dd47c60de5cb57130aedd41ca"
+  },
+  "signup_after_order": {
+    "history": 1999,
+    "history_shield_y": 455,
+    "holdout": 131,
+    "test": 18
+  },
+  "decreasing_prior_counters": {
+    "repeat_transitions": 4373,
+    "order_count_decreases": 1625,
+    "return_count_decreases": 426
   }
 }

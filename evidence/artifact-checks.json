@@ -1,0 +1,7 @@
+{
+  "status": "passed",
+  "rows": 2096,
+  "sample_and_batch_parity": true,
+  "forecast_model_prediction_hashes": "match",
+  "shield_in_fitted_features": false
+}

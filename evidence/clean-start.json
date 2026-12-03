@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "python": "3.12.3",
+  "raw_pack_present": false,
+  "model_api_keys_removed": true,
+  "health": "ready",
+  "example_score": 0.3212955400736025,
+  "page_status": 200,
+  "version": "kestrel-v1"
+}

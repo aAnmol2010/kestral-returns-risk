@@ -1,12 +1,18 @@
 {
-  "selected": "logistic_strong",
-  "criterion": "Mean forward log loss among logistic variants. Tree requires >0.01 AUC and >0.005 log-loss gain to justify complexity.",
+  "selected": "logistic_strong_no_shield",
+  "criterion": "Mean forward log loss among no-Shield logistic variants after independent availability audit. Snapshot Shield is ineligible; earlier snapshot/tree results retained as discarded benchmarks.",
   "development_mean": {
     "boosted": {
       "roc_auc": 0.7679248816575488,
       "average_precision": 0.3452007753283927,
       "brier": 0.08661900008518819,
       "log_loss": 0.2989665544909821
+    },
+    "boosted_no_shield": {
+      "roc_auc": 0.751336577126606,
+      "average_precision": 0.32441680779167326,
+      "brier": 0.08834669060699815,
+      "log_loss": 0.30579121018127636
     },
     "logistic": {
       "roc_auc": 0.7716849743862417,
@@ -25,9 +31,16 @@
       "average_precision": 0.3684944322529873,
       "brier": 0.08565200620776235,
       "log_loss": 0.2962396445926955
+    },
+    "logistic_strong_no_shield": {
+      "roc_auc": 0.7538089882273287,
+      "average_precision": 0.3382584787995373,
+      "brier": 0.0878842361503616,
+      "log_loss": 0.30420578603297765
     }
   },
-  "locked_before_holdout": true,
+  "locked_before_holdout": false,
+  "audit_revision": "Original Apr-Jun holdout already inspected before independent audit removed Shield. Re-evaluation is diagnostic, not a new untouched test. Candidate choice uses only earlier development folds.",
   "call_threshold": 0.11180124223602485,
   "threshold_source": "Policy cost ratio; no holdout tuning"
 }
