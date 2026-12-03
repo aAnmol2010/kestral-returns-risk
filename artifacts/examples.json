@@ -1,0 +1,59 @@
+[
+  {
+    "label": "Routine order",
+    "record": {
+      "order_id": "DEMO-1001",
+      "order_placed_at": "2026-09-28 02:54",
+      "customer_id": "KC102897",
+      "sku": "KH-CF-02",
+      "sales_channel": "partner_outlet",
+      "payment_mode": "prepaid_upi",
+      "discount_pct": 2,
+      "qty": 1,
+      "order_value_inr": 3429.02,
+      "promised_delivery_days": 3,
+      "delivery_pincode": "400518",
+      "is_gift": "N",
+      "customer_prior_orders": 2,
+      "customer_prior_returns": 0
+    }
+  },
+  {
+    "label": "Confirmation call",
+    "record": {
+      "order_id": "DEMO-1002",
+      "order_placed_at": "2026-07-21 15:13",
+      "customer_id": "KC105957",
+      "sku": "KH-RH-01",
+      "sales_channel": "app",
+      "payment_mode": "cod",
+      "discount_pct": 19,
+      "qty": 1,
+      "order_value_inr": 1619.19,
+      "promised_delivery_days": 9,
+      "delivery_pincode": "440105",
+      "is_gift": "N",
+      "customer_prior_orders": 1,
+      "customer_prior_returns": 0
+    }
+  },
+  {
+    "label": "Higher risk",
+    "record": {
+      "order_id": "DEMO-1003",
+      "order_placed_at": "2026-09-11 23:06",
+      "customer_id": "KC102954",
+      "sku": "KH-AF-02",
+      "sales_channel": "marketplace",
+      "payment_mode": "cod",
+      "discount_pct": 8,
+      "qty": 1,
+      "order_value_inr": 5979.08,
+      "promised_delivery_days": 5,
+      "delivery_pincode": "440459",
+      "is_gift": "Y",
+      "customer_prior_orders": 4,
+      "customer_prior_returns": 4
+    }
+  }
+]

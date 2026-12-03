@@ -1,0 +1,6 @@
+{
+  "forecast_sha256_before_prediction": "879f96a6c59b17213d4fbeffd71a22f668d54377c735b571af30b669ff533975",
+  "prediction_sha256": "1bf872af4e38868ed8e9d567b76612d37c2aff818f35ba10e9683edf22e8f982",
+  "rows": 2096,
+  "model_sha256": "5c7e7df7aff60f5f97a99f5a225f7025340cb546f86d81af7f5b57235c0550f0"
+}

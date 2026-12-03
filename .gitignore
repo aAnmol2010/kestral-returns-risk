@@ -12,3 +12,12 @@ __pycache__/
 *-ops-policy.pdf
 *-email-thread.txt
 *-README.txt
+
+train.csv
+test_unlabelled.csv
+customers.csv
+products.csv
+sample_submission.csv
+ops-policy.pdf
+email-thread.txt
+README.txt

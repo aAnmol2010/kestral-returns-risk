@@ -1,0 +1,37 @@
+{
+  "raw_rows": 11155,
+  "unique_orders": 10504,
+  "duplicate_rows_removed": 651,
+  "train_dates": [
+    "2025-04-01 00:22",
+    "2026-06-30 23:08"
+  ],
+  "test_dates": [
+    "2026-07-01 00:51",
+    "2026-09-30 23:46"
+  ],
+  "test_rows": 2096,
+  "train_test_order_overlap": 0,
+  "paise_corrections": 700,
+  "missing_address_orders": 848,
+  "instruction_like_note_rows": 4,
+  "class_rate": 0.11424219345011424,
+  "excluded_columns": [
+    "order_id",
+    "customer_id",
+    "sku (joined to family)",
+    "delivery_note",
+    "last_service_event_type",
+    "pickup_scheduled_at",
+    "source",
+    "exact_pincode",
+    "order_placed_at"
+  ],
+  "input_sha256": {
+    "train": "a44091159828aba1d49922b3139424868a7494e6beea68ea90cd1989c6a4e36a",
+    "test_unlabelled": "62fe1ffe28d948bf704ca42c707f7b69961bb1bb893fcd09908f9cff7d435aed",
+    "customers": "a899cf159b3d5692995f2fdc95d52a75e54fb5d2f7c6b2389ea46713fcb39f90",
+    "products": "54061906507f971e8676972e23897c4913198e6d6f6fe17e13602abfd2b4c21f",
+    "sample_submission": "f9cd09cda467e639c43b354be14a5556e93b2b8dd47c60de5cb57130aedd41ca"
+  }
+}

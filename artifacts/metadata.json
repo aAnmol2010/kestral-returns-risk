@@ -1,0 +1,178 @@
+{
+  "version": "kestrel-v1",
+  "candidate": "logistic_strong",
+  "train_end": "2026-06-30 23:08",
+  "unique_training_orders": 10504,
+  "holdout_metrics": {
+    "n": 2126,
+    "returns": 245,
+    "prevalence": 0.11523988711194733,
+    "roc_auc": 0.7881890874372077,
+    "average_precision": 0.41794134912251923,
+    "brier": 0.0845304588796787,
+    "log_loss": 0.2919746146350499,
+    "accuracy_at_0_5": 0.8946378174976481,
+    "threshold": 0.11180124223602485,
+    "selected": 669,
+    "precision": 0.25112107623318386,
+    "recall": 0.6857142857142857,
+    "tn": 1380,
+    "fp": 501,
+    "fn": 77,
+    "tp": 168,
+    "estimated_call_net_inr": 37515.0,
+    "training_n": 8378,
+    "holdout_period": "2026-04-01 through 2026-06-30",
+    "never_return_baseline": {
+      "n": 2126,
+      "returns": 245,
+      "prevalence": 0.11523988711194733,
+      "roc_auc": 0.5,
+      "average_precision": 0.11523988711194733,
+      "brier": 0.1019612202017594,
+      "log_loss": 0.35733998449574556,
+      "accuracy_at_0_5": 0.8847601128880527,
+      "threshold": 0.11180124223602485,
+      "selected": 2126,
+      "precision": 0.11523988711194733,
+      "recall": 1.0,
+      "tn": 0,
+      "fp": 1881,
+      "fn": 0,
+      "tp": 245,
+      "estimated_call_net_inr": 2942.5
+    },
+    "without_shield_sensitivity": {
+      "n": 2126,
+      "returns": 245,
+      "prevalence": 0.11523988711194733,
+      "roc_auc": 0.7618787227809785,
+      "average_precision": 0.3769220805713226,
+      "brier": 0.08763037026066064,
+      "log_loss": 0.30316260878670814,
+      "accuracy_at_0_5": 0.8918156161806209,
+      "threshold": 0.11180124223602485,
+      "selected": 687,
+      "precision": 0.22707423580786026,
+      "recall": 0.636734693877551,
+      "tn": 1350,
+      "fp": 531,
+      "fn": 89,
+      "tp": 156,
+      "estimated_call_net_inr": 31874.999999999993
+    },
+    "invalid_pickup_rule": {
+      "accuracy": 0.9849482596425212,
+      "roc_auc": 0.9737438835183196,
+      "reason": "Reverse pickup is booked after approved return; unavailable before dispatch."
+    },
+    "cluster_bootstrap_95pct": {
+      "roc_auc": [
+        0.7584443694317056,
+        0.8164331337751941
+      ],
+      "average_precision": [
+        0.3562706047571202,
+        0.473953696687598
+      ],
+      "brier": [
+        0.07606265913231304,
+        0.09465250840644984
+      ],
+      "estimated_call_net_inr": [
+        28517.999999999993,
+        46365.0625
+      ],
+      "precision": [
+        0.22001739516636443,
+        0.2828774740741821
+      ],
+      "recall": [
+        0.6265547667849822,
+        0.7401863618399052
+      ]
+    },
+    "call_effect_sensitivity": [
+      {
+        "call_effect": 0,
+        "fixed_selected_orders": 669,
+        "net_inr": -30105.0
+      },
+      {
+        "call_effect": 0.15,
+        "fixed_selected_orders": 669,
+        "net_inr": -1125.0
+      },
+      {
+        "call_effect": 0.25,
+        "fixed_selected_orders": 669,
+        "net_inr": 18195.0
+      },
+      {
+        "call_effect": 0.35,
+        "fixed_selected_orders": 669,
+        "net_inr": 37515.0
+      },
+      {
+        "call_effect": 0.5,
+        "fixed_selected_orders": 669,
+        "net_inr": 66495.0
+      }
+    ],
+    "hold_scenarios": [
+      {
+        "margin_inr": 500,
+        "cancellations_expected": 80.28,
+        "lost_margin_inr": 40140.0,
+        "net_if_holds_only_cancel_12pct_and_do_nothing_else_inr": -16956.0
+      },
+      {
+        "margin_inr": 1000,
+        "cancellations_expected": 80.28,
+        "lost_margin_inr": 80280.0,
+        "net_if_holds_only_cancel_12pct_and_do_nothing_else_inr": -57096.0
+      },
+      {
+        "margin_inr": 2000,
+        "cancellations_expected": 80.28,
+        "lost_margin_inr": 160560.0,
+        "net_if_holds_only_cancel_12pct_and_do_nothing_else_inr": -137376.0
+      }
+    ]
+  },
+  "selection": {
+    "selected": "logistic_strong",
+    "criterion": "Mean forward log loss among logistic variants. Tree requires >0.01 AUC and >0.005 log-loss gain to justify complexity.",
+    "development_mean": {
+      "boosted": {
+        "roc_auc": 0.7679248816575488,
+        "average_precision": 0.3452007753283927,
+        "brier": 0.08661900008518819,
+        "log_loss": 0.2989665544909821
+      },
+      "logistic": {
+        "roc_auc": 0.7716849743862417,
+        "average_precision": 0.3685344286122576,
+        "brier": 0.08567385203050085,
+        "log_loss": 0.2965068764976014
+      },
+      "logistic_no_shield": {
+        "roc_auc": 0.7534192371549384,
+        "average_precision": 0.33827114124865754,
+        "brier": 0.08797345018372135,
+        "log_loss": 0.3046178112871303
+      },
+      "logistic_strong": {
+        "roc_auc": 0.7721080843475723,
+        "average_precision": 0.3684944322529873,
+        "brier": 0.08565200620776235,
+        "log_loss": 0.2962396445926955
+      }
+    },
+    "locked_before_holdout": true,
+    "call_threshold": 0.11180124223602485,
+    "threshold_source": "Policy cost ratio; no holdout tuning"
+  },
+  "python": "3.12.3",
+  "forecast_sha256_before_prediction": "879f96a6c59b17213d4fbeffd71a22f668d54377c735b571af30b669ff533975"
+}
